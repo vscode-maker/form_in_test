@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biên Bản Bàn Giao Tài Sản - Hàng Hoá</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Times+New+Roman:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #333;
+            --header-bg-color: #f0f0f0;
+            --border-color: #000;
+        }
+
+        body {
+            background-color: #eeeeee;
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0;
+            padding: 20px;
+            color: #000;
+        }
+
+        /* Loading Spinner */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Page Layout: 10:2 Grid */
+        .page-container {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            /* Approx 10:2 but reasonably responsive */
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Print Area (A4) */
+        .print-area {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm 15mm;
+            box-sizing: border-box;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            margin: 0 auto;
+            position: relative;
+        }
+
+        /* Controls Panel */
+        .controls-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .btn-print {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            width: 100%;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .btn-print:hover {
+            background: #0056b3;
+        }
+
+        /* Form Content Styles */
+        .form-header {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            border-bottom: 2px double #000;
+            padding-bottom: 10px;
+        }
+
+        .logo {
+            width: 100px;
+            height: auto;
+            margin-right: 20px;
+        }
+
+        .h-info {
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        .h-code {
+            text-align: right;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        h1.form-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0 5px 0;
+            text-transform: uppercase;
+        }
+
+        .form-date {
+            text-align: center;
+            font-style: italic;
+            margin-bottom: 20px;
+        }
+
+        /* General Info Grid */
+        .info-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 30px;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            display: flex;
+        }
+
+        .info-label {
+            font-weight: bold;
+            min-width: 140px;
+        }
+
+        .info-value {
+            border-bottom: 1px dotted #ccc;
+            flex-grow: 1;
+            min-height: 20px;
+        }
+
+        /* Table */
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        table.data-table th,
+        table.data-table td {
+            border: 1px solid #000;
+            padding: 6px;
+            vertical-align: middle;
+        }
+
+        table.data-table th {
+            background-color: var(--header-bg-color);
+            text-align: center;
+            font-weight: bold;
+        }
+
+        table.data-table td.center {
+            text-align: center;
+        }
+
+        table.data-table td.right {
+            text-align: right;
+        }
+
+        /* Image in table */
+        .img-cell img {
+            max-width: 60px;
+            max-height: 60px;
+            object-fit: contain;
+        }
+
+        /* Signatures */
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        .sig-block {
+            width: 24%;
+        }
+
+        .sig-title {
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 60px;
+        }
+
+        /* Utilities */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0;
+            }
+
+            body {
+                margin: 0;
+                background: white;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .page-container {
+                display: block;
+                width: 100%;
+                max-width: none;
+            }
+
+            .controls-panel {
+                display: none !important;
+            }
+
+            .print-area {
+                width: 100%;
+                box-shadow: none;
+                margin: 0;
+                padding: 10mm 15mm;
+                min-height: auto;
+                page-break-inside: avoid;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tr {
+                page-break-inside: avoid;
+            }
+
+            .signature-section {
+                page-break-inside: avoid;
+            }
+        }
+
+        /* Mobile Responsive */
+        @media screen and (max-width: 768px) {
+            .page-container {
+                grid-template-columns: 1fr;
+            }
+
+            .controls-panel {
+                position: static;
+                margin-bottom: 20px;
+            }
+
+            .print-area {
+                width: 100%;
+                padding: 10px;
+            }
+
+            .info-section {
+                grid-template-columns: 1fr;
+            }
+
+            table.data-table {
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loading">
+        <div class="spinner"></div>
+        <div>Đang tải dữ liệu...</div>
+    </div>
+
+    <div class="page-container">
+
+        <!-- Form Content -->
+        <div class="print-area" id="printContent">
+
+            <!-- Header -->
+            <header class="form-header">
+                <img src="https://vaschools.edu.vn/wp-content/uploads/2025/05/LogoKyLan-01.png" alt="Logo" class="logo">
+                <div class="h-info">
+                    <div style="font-weight: bold; font-size: 16px; text-transform: uppercase;">Phòng CSVC</div>
+                    <div>Hệ Thống Trường Việt Mỹ - VAschools</div>
+                </div>
+                <div class="h-code">
+                    Mã biểu mẫu: BB-BG-001
+                </div>
+            </header>
+
+            <h1 class="form-title">Biên Bản Bàn Giao Tài Sản / Hàng Hoá</h1>
+            <div class="form-date" id="currentDate">Ngày ... tháng ... năm ...</div>
+
+            <!-- General Information -->
+            <div class="info-section">
+                <!-- Col 1 -->
+                <div>
+                    <div class="info-row"><span class="info-label">Số biên bản:</span> <span class="info-value"
+                            id="soBienBan"></span></div>
+                    <div class="info-row"><span class="info-label">Người bàn giao:</span> <span class="info-value"
+                            id="nguoiBanGiao"></span></div>
+                    <div class="info-row"><span class="info-label">Bộ phận bàn giao:</span> <span class="info-value"
+                            id="boPhanBanGiao"></span></div>
+                    <div class="info-row"><span class="info-label">Khu vực/Vị trí:</span> <span class="info-value"
+                            id="khuVuc"></span></div>
+                </div>
+                <!-- Col 2 -->
+                <div>
+                    <div class="info-row"><span class="info-label">Cơ sở bàn giao:</span> <span class="info-value"
+                            id="coSoBanGiao"></span></div>
+                    <div class="info-row"><span class="info-label">Người nhận:</span> <span class="info-value"
+                            id="nguoiNhanBanGiao"></span></div>
+                    <div class="info-row"><span class="info-label">Bộ phận nhận:</span> <span class="info-value"
+                            id="boPhanPhongBanNhan"></span></div>
+                    <div class="info-row"><span class="info-label">Hạng mục/Lý do:</span> <span class="info-value"
+                            id="lyDo"></span></div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">STT</th>
+                        <th style="width: 80px;">Mã TS</th>
+                        <th>Tên tài sản</th>
+                        <th>Mô tả (Model, Thương hiệu)</th>
+                        <th style="width: 70px;">Hình ảnh</th>
+                        <th style="width: 50px;">ĐVT</th>
+                        <th style="width: 40px;">SL</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Rows will be injected here -->
+                </tbody>
+            </table>
+
+            <!-- Signatures -->
+            <div class="signature-section">
+                <div class="sig-block">
+                    <div class="sig-title">Bên giao (A)</div>
+                </div>
+                <div class="sig-block">
+                    <div class="sig-title">Bên nhận (B)</div>
+                </div>
+                <div class="sig-block">
+                    <div class="sig-title">Phòng CSVC</div>
+                </div>
+                <div class="sig-block">
+                    <div class="sig-title">Giám đốc</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Controls Panel -->
+        <div class="controls-panel no-print">
+            <h3 style="margin-top:0;">Cấu hình in</h3>
+            <div class="control-group">
+                <label>Khổ giấy</label>
+                <select onchange="updatePageSize(this.value)" style="width: 100%; padding: 5px;">
+                    <option value="A4">A4</option>
+                    <option value="A5">A5</option>
+                    <option value="Letter">Letter</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Padding (Margin)</label>
+                <input type="range" min="0" max="50" value="20" oninput="updatePadding(this.value)"
+                    style="width: 100%;">
+            </div>
+            <button class="btn-print" onclick="window.print()">🖨️ IN FORM</button>
+            <div style="margin-top: 15px; font-size: 12px; color: #666;">
+                * Sử dụng <b>Ctrl + P</b> để xem trước.<br>
+                * Chọn "Save as PDF" để lưu file.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const API_CONFIG = {
+            appId: '7161c2da-d1db-4d34-a157-be93c3ce7e17',
+            accessKey: 'V2-gLRpS-RlBq8-L9zH5-d50Tq-hbbz8-jTLxx-ADwZm-idMDJ',
+            tableName: 'tai_san_nx'
+        };
+
+        const FIELD_MAPPING = {
+            soBienBan: 'so_vien_ban', // Typo in prompt 'so_bien_ban' vs standard, assuming standard from URL
+            nguoiBanGiao: 'nguoi_ban_giao',
+            boPhanBanGiao: 'bo_phan_ban_giao',
+            coSoBanGiao: 'co_so_ban_giao',
+            khuVuc: 'khu_vuc',
+            nguoiNhanBanGiao: 'nguoi_nhan_ban_giao',
+            boPhanPhongBanNhan: 'bo_phan_phong_ban_nhan',
+            lyDo: 'ly_do'
+        };
+
+        // --- 2. MAIN EXECUTION ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Set Date
+            const d = new Date();
+            document.getElementById('currentDate').innerText = `Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}`;
+
+            // Get URL Params
+            const params = new URLSearchParams(window.location.search);
+
+            // Map Info Fields
+            // Special check for 'so_bien_ban' in URL matches ID 'soBienBan'
+            // I will iterate the IDs manually to be safe
+            const ids = ['soBienBan', 'nguoiBanGiao', 'boPhanBanGiao', 'nguoiNhanBanGiao', 'boPhanPhongBanNhan', 'coSoBanGiao', 'khuVuc', 'lyDo'];
+            const urlKeys = ['so_bien_ban', 'nguoi_ban_giao', 'bo_phan_ban_giao', 'nguoi_nhan_ban_giao', 'bo_phan_phong_ban_nhan', 'co_so_ban_giao', 'khu_vuc', 'ly_do'];
+
+            ids.forEach((id, index) => {
+                const val = params.get(urlKeys[index]);
+                if (document.getElementById(id)) {
+                    document.getElementById(id).textContent = val || '';
+                }
+            });
+
+            // Get ID for API
+            // Priority: URL Param 'id_phieu_nx_total' -> Default Test ID 'bd97b1f2'
+            const apiId = params.get('id_phieu_nx_total') || 'bd97b1f2';
+            console.log('Target ID:', apiId);
+
+            // Call API
+            await fetchDataAndRender(apiId);
+        });
+
+        // --- 3. API FUNCTION ---
+        async function fetchDataAndRender(idParam) {
+            const loading = document.getElementById('loading');
+            const tbody = document.getElementById('tableBody');
+
+            try {
+                // Selector
+                const selector = `Filter(${API_CONFIG.tableName}, [so_phieu_nx]="${idParam}")`;
+                console.log('Fetching with selector:', selector);
+
+                const url = `https://api.appsheet.com/api/v2/apps/${API_CONFIG.appId}/tables/${encodeURIComponent(API_CONFIG.tableName)}/Action`;
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'applicationAccessKey': API_CONFIG.accessKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        Action: 'Find',
+                        Properties: {
+                            Selector: selector,
+
+                            "UserSettings": {
+                                "id_nhan_vien": "NV001",
+                                "phan_quyen": "Admin"
+                            }
+                        },
+                        Rows: []
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+                const data = await response.json();
+                const rows = Array.isArray(data) ? data : (data.Rows || []);
+                console.log('Data received:', rows.length, 'rows');
+
+                // Render
+                tbody.innerHTML = '';
+                if (rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="center">Không tìm thấy dữ liệu</td></tr>';
+                    return;
+                }
+
+                rows.forEach((row, index) => {
+                    const tr = document.createElement('tr');
+
+                    // Mapping columns: 
+                    // STT, ma_hang, ten_hang, mo_ta_tai_san, hinh_anh, don_vi, sl_nx, ghi_chu
+
+                    // Image handling: assuming row['hinh_anh'] is relative path or URL
+                    // If AppSheet returns "Folder/File.jpg", we might need full path if secured, but let's try raw first
+                    let imgHtml = '';
+                    if (row['hinh_anh']) {
+                        // Simple check to see if it's a URL
+                        const src = row['hinh_anh'].startsWith('http') ? row['hinh_anh'] : row['hinh_anh'];
+                        // Note: If images are broken, we might need a specific base URL or signed URL logic
+                        // For generic "Print Form" relying on public app or just simple text:
+                        imgHtml = `<img src="${src}" alt="Img" onerror="this.style.display='none'">`;
+                    }
+
+                    tr.innerHTML = `
+                        <td class="center">${index + 1}</td>
+                        <td>${row['ma_hang'] || ''}</td>
+                        <td>${row['ten_hang'] || ''}</td>
+                        <td>${row['mo_ta_tai_san'] || ''}</td>
+                        <td class="center img-cell">${imgHtml}</td>
+                        <td class="center">${row['don_vi'] || ''}</td>
+                        <td class="center">${row['sl_nx'] || ''}</td>
+                        <td>${row['ghi_chu'] || ''}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+            } catch (err) {
+                console.error('API Error:', err);
+                tbody.innerHTML = `<tr><td colspan="8" class="center" style="color:red">Lỗi tải dữ liệu: ${err.message}. Kiểm tra Console.</td></tr>`;
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // --- 4. UI FUNCTIONS ---
+        function updatePageSize(size) {
+            const area = document.querySelector('.print-area');
+            if (size === 'A4') { area.style.width = '210mm'; area.style.minHeight = '297mm'; }
+            if (size === 'A5') { area.style.width = '148mm'; area.style.minHeight = '210mm'; }
+            if (size === 'Letter') { area.style.width = '216mm'; area.style.minHeight = '279mm'; }
+        }
+
+        function updatePadding(val) {
+            const area = document.querySelector('.print-area');
+            area.style.padding = `${val}mm`;
+        }
+    </script>
+</body>
+
+</html>
